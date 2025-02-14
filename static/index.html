@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Game</title>
+    <style>
+        table {
+            border-collapse: collapse;
+            margin: 20px auto;
+        }
+        td {
+            width: 60px;
+            height: 60px;
+            text-align: center;
+            font-size: 24px;
+            border: 1px solid #000;
+        }
+    </style>
+</head>
+<body>
+    <h1>Tic-Tac-Toe Game</h1>
+    <div id="status"></div>
+    <table id="board"></table>
+    <button onclick="resetGame()">Reset Game</button>
+    <script>
+        async function fetchGameState() {
+            const response = await fetch('/game');
+            const gameState = await response.json();
+            return gameState;
+        }
+
+        async function makeMove(row, col) {
+            const response = await fetch('/game/move', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify([row, col])
+            });
+            if (response.ok) {
+                updateBoard();
+            } else {
+                alert(await response.text());
+            }
+        }
+
+        async function resetGame() {
+            const response = await fetch('/game/reset', {
+                method: 'POST'
+            });
+            if (response.ok) {
+                updateBoard();
+            } else {
+                alert(await response.text());
+            }
+        }
+
+        function createBoard(gameState) {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            gameState.board.forEach((row, rowIndex) => {
+                const tr = document.createElement('tr');
+                row.forEach((cell, colIndex) => {
+                    const td = document.createElement('td');
+                    td.innerText = cell;
+                    td.onclick = () => makeMove(rowIndex, colIndex);
+                    tr.appendChild(td);
+                });
+                board.appendChild(tr);
+            });
+
+            const status = document.getElementById('status');
+            if (gameState.winner) {
+                status.innerText = `Player ${gameState.winner} wins!`;
+            } else if (gameState.draw) {
+                status.innerText = "It's a draw!";
+            } else {
+                status.innerText = `Current player: ${gameState.current_player}`;
+            }
+        }
+
+        async function updateBoard() {
+            const gameState = await fetchGameState();
+            createBoard(gameState);
+        }
+
+        updateBoard();
+    </script>
+</body>
+</html>
